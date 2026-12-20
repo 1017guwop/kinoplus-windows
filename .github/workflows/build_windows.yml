@@ -1,0 +1,50 @@
+name: Build KinoPlus Windows
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Enable Windows Desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Generate Windows platform runner
+        run: flutter create --platforms=windows --project-name kinoplus .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package Release into KinoPlus-Windows.zip
+        shell: pwsh
+        run: |
+          if (Test-Path "KinoPlus-Windows.zip") {
+            Remove-Item "KinoPlus-Windows.zip" -Force
+          }
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "KinoPlus-Windows.zip" -Force
+
+      - name: Upload KinoPlus-Windows.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KinoPlus-Windows
+          path: KinoPlus-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
